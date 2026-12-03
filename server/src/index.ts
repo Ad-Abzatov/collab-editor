@@ -35,6 +35,7 @@ async function main() {
 
   await fastify.register(cors, {
     origin: 'http://localhost:5173',
+    credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   });
   await fastify.register(cookie);
