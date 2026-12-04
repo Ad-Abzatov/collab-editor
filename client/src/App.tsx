@@ -177,7 +177,7 @@ function App() {
   useEffect(() => {
     const loadDocuments = async () => {
       try {
-        const response = await fetch('http://localhost:3001/api/documents', {credentials: 'include'});
+        const response = await fetch('http://localhost:3001/api/documents', { credentials: 'include' });
         const data = await response.json();
 
         console.log('Documents response:', data);
@@ -200,7 +200,9 @@ function App() {
         Collaborative Editor
       </h1>
 
-      {!currentUser ? (
+      {authLoading ? (
+        <p>Проверяем вход...</p>
+      ) : !currentUser ? (
         <div>
           <form onSubmit={handleLogin}>
             <h2>Login</h2>

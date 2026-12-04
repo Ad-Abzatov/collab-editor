@@ -25,6 +25,8 @@ export default function DocumentPage() {
       setConnected(event.status === 'connected');
     });
 
+    setConnected(provider.wsconnected);
+
     setYtext(ytext);
 
     return () => {
