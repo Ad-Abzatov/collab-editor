@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { getCurrentUser, loginUser, logoutUser, registerUser, type CurrentUser } from "./api/auth";
+import AuthForms from "./components/AuthForms";
+import DocumentList from "./components/DocumentList";
 
 //npm run dev
 
@@ -84,8 +86,6 @@ function App() {
 
     setCurrentUser(null);
   };
-
-  const filteredDocuments = documents.filter((document) => document.title.toLowerCase().includes(search.toLowerCase()));
 
   const createDocument = async () => {
     if (isCreating) {
@@ -203,49 +203,15 @@ function App() {
       {authLoading ? (
         <p>Проверяем вход...</p>
       ) : !currentUser ? (
-        <div>
-          <form onSubmit={handleLogin}>
-            <h2>Login</h2>
-            <input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-            <button type="submit">
-              Login
-            </button>
-          </form>
-          <form onSubmit={handleRegister}>
-            <h2>Register</h2>
-            <input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-            <button type="submit">
-              Register
-            </button>
-          </form>
-          {authError && <p>{authError}</p>}
-        </div>
+        <AuthForms
+          email={email}
+          password={password}
+          authError={authError}
+          onEmailChange={(event) => setEmail(event.target.value)}
+          onPasswordChange={(event) => setPassword(event.target.value)}
+          onLogin={handleLogin}
+          onRegister={handleRegister}
+        />
       ) : (
         <div>
           <p>
@@ -268,110 +234,34 @@ function App() {
             {isCreating ? 'Создание...' : 'Создать документ'}
           </button>
 
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Поиск документов"
-            style={{
-              width: '100%',
-              padding: '0.5rem',
-              marginBottom: '1rem',
-              boxSizing: 'border-box',
+          <DocumentList
+            documents={documents}
+            loading={loading}
+            search={search}
+            editingId={editingId}
+            editingTitle={editingTitle}
+            onSearchChange={(event) => setSearch(event.target.value)}
+            onEditingTitleChange={(event) => setEditingTitle(event.target.value)}
+            onStartEditing={(documentId, currentTitle) => {
+              setEditingId(documentId);
+              setEditingTitle(currentTitle);
+            }}
+            onCancelEditing={() => {
+              setEditingId(null);
+              setEditingTitle('');
+            }}
+            onSaveEditing={renameDocument}
+            onDelete={deleteDocument}
+            onRenameKeyDown={(event, documentId) => {
+              if (event.key === 'Enter') {
+                renameDocument(documentId);
+              }
+              if (event.key === 'Escape') {
+                setEditingId(null);
+                setEditingTitle('');
+              }
             }}
           />
-
-          <h2 style={{ marginTop: '2rem', marginBottom: '1rem' }}>
-            Документы
-          </h2>
-
-          {loading ? (
-            <p>Загрузка...</p>
-          ) : documents.length === 0 ? (
-            <p style={{ color: '#6b7280' }}>
-              Пока нет сохраненных документов
-            </p>
-          ) : (
-            <ul style={{ listStyle: 'none', padding: 0 }}>
-              {filteredDocuments.map((document) => (
-                <li
-                  key={document.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '1rem',
-                    padding: '0.5rem 0',
-                    borderBottom: '1px solid #e5e7eb',
-                  }}
-                >
-                  {editingId === document.id ? (
-                    <input
-                      value={editingTitle}
-                      onChange={(event) => setEditingTitle(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                          renameDocument(document.id);
-                        }
-
-                        if (event.key === 'Escape') {
-                          setEditingId(null);
-                          setEditingTitle('');
-                        }
-                      }}
-                      autoFocus
-                      style={{
-                        flex: 1,
-                        padding: '0.25rem 0.5rem',
-                      }}
-                    />
-                  ) : (
-                    <Link to={`/doc/${document.id}`}>
-                      {document.title}
-                    </Link>
-                  )}
-
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    {editingId === document.id ? (
-                      <>
-                        <button onClick={() => renameDocument(document.id)}>
-                          Сохранить
-                        </button>
-                        <button
-                          onClick={() => {
-                            setEditingId(null);
-                            setEditingTitle('');
-                          }}
-                        >
-                          Отмена
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        onClick={() => {
-                          setEditingId(document.id);
-                          setEditingTitle(document.title);
-                        }}
-                      >
-                        Переименовать
-                      </button>
-                    )}
-                  </div>
-
-                  <button
-                    onClick={() => deleteDocument(document.id)}
-                    style={{
-                      color: '#dc2626',
-                      background: 'transparent',
-                      border: 'none',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Удалить
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       )}
     </div>
