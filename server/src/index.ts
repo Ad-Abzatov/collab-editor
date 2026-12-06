@@ -10,7 +10,7 @@ import { authRoutes } from './routes/auth'
 import { documentRoutes } from './routes/documents'
 import { persistence } from './persistence/leveldb'
 
-//npx tsx src/index.ts
+//
 
 const {setPersistence, setupWSConnection} = utils;
 

@@ -12,6 +12,14 @@ export async function getDocuments(ownerId: string): Promise<DocumentRecord[]> {
   return documents.toArray().filter((document) => document.ownerId === ownerId) as DocumentRecord[];
 }
 
+export async function getDocumentById(documentId: string, ownerId: string): Promise<DocumentRecord | null> {
+  const documents = await getDocuments(ownerId);
+
+  return (
+    documents.find((document) => document.id === documentId) ?? null
+  );
+}
+
 export async function addDocumentToRegistry(docName: string, title: string, ownerId: string) {
   const registryDoc = await persistence.getYDoc(DOCUMENT_REGISTRY);
 
