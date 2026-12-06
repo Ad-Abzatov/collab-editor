@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { AuthPayload } from "../types";
-import { addDocumentToRegistry, deleteDocument, getDocuments, renameDocument } from "../services/documents";
+import { addDocumentToRegistry, deleteDocument, getDocumentById, getDocuments, renameDocument } from "../services/documents";
 
 export async function documentRoutes(fastify: FastifyInstance) {
   fastify.get('/api/documents', async (request, reply) => {
@@ -20,7 +20,37 @@ export async function documentRoutes(fastify: FastifyInstance) {
 
     const documents = await getDocuments(userId);
 
-    return { documents };
+    return {documents};
+  });
+
+  fastify.get('/api/documents/:id', async (request, reply) => {
+    let userId: string;
+
+    try {
+      const payload = await request.jwtVerify<AuthPayload>();
+
+      userId = payload.sub;
+    } catch {
+      reply.status(401);
+
+      return {
+        error: 'Unauthorized',
+      };
+    }
+
+    const {id} = request.params as {id: string};
+
+    const document = await getDocumentById(id, userId);
+
+    if (!document) {
+      reply.status(404);
+
+      return {
+        error: 'Document not found',
+      }
+    }
+
+    return document;
   });
 
   fastify.post('/api/documents', async (request, reply) => {
