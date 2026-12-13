@@ -9,10 +9,11 @@ import jwt from '@fastify/jwt'
 import { authRoutes } from './routes/auth'
 import { documentRoutes } from './routes/documents'
 import { persistence } from './persistence/leveldb'
+import { getDocumentById } from './services/documents'
 
-//
+//npx tsx src/index.ts
 
-const {setPersistence, setupWSConnection} = utils;
+const { setPersistence, setupWSConnection } = utils;
 
 setPersistence({
   provider: persistence,
@@ -27,7 +28,7 @@ setPersistence({
     });
   },
 
-  writeState: async (docName: string, ydoc: Y.Doc) => {},
+  writeState: async (docName: string, ydoc: Y.Doc) => { },
 });
 
 async function main() {
@@ -57,10 +58,45 @@ async function main() {
 
   const wss = new WebSocketServer({ server: fastify.server });
 
+  function getCookie(cookieHeader: string | undefined, name: string) {
+    if (!cookieHeader) return null;
+
+    for (const part of cookieHeader.split(';')) {
+      const [key, ...rest] = part.trim().split('=');
+      if (key === name) {
+        return decodeURIComponent(rest.join('='));
+      }
+    }
+    return null;
+  }
+
   wss.on('connection', async (ws, req) => {
-    const roomName = req.url?.split('?')[0]?.slice(1) || 'default';
-    console.log('🔌 Client connected to room', roomName);
-    setupWSConnection(ws, req);
+    try {
+      const roomName = req.url?.split('?')[0]?.slice(1) || '';
+      const token = getCookie(req.headers.cookie, 'token');
+
+      if (!token) {
+        ws.close(4401, 'Unauthorized');
+        return;
+      }
+      const payload = fastify.jwt.verify<{ userId: string }>(token);
+      const document = await getDocumentById(payload.userId, roomName);
+
+      if (!document) {
+        ws.close(4404, 'Forbidden');
+        return;
+      }
+
+      if (!roomName) {
+        ws.close(4404, 'Not found');
+        return;
+      }
+
+      console.log('🔌 Client connected to room', roomName);
+      setupWSConnection(ws, req);
+    } catch {
+      ws.close(4401, 'Unauthorized');
+    }
   });
 
   console.log('Yjs WebSocket listening on ws://localhost:3001');
