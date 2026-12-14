@@ -175,6 +175,11 @@ function App() {
   };
 
   useEffect(() => {
+    if (!currentUser) {
+      setDocuments([]);
+      setLoading(false);
+      return;
+    }
     const loadDocuments = async () => {
       try {
         const response = await fetch('http://localhost:3001/api/documents', { credentials: 'include' });
@@ -191,7 +196,7 @@ function App() {
     };
 
     loadDocuments();
-  }, [location.pathname]);
+  }, [currentUser, location.pathname]);
 
   return (
     <div style={{ maxWidth: '900px', margin: '0 auto', padding: '2rem' }}>

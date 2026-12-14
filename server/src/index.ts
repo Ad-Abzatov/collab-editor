@@ -73,14 +73,17 @@ async function main() {
   wss.on('connection', async (ws, req) => {
     try {
       const roomName = req.url?.split('?')[0]?.slice(1) || '';
+      console.log('WS attempt, room:', roomName);
       const token = getCookie(req.headers.cookie, 'token');
+      console.log('token present:', Boolean(token));
 
       if (!token) {
         ws.close(4401, 'Unauthorized');
         return;
       }
-      const payload = fastify.jwt.verify<{ userId: string }>(token);
-      const document = await getDocumentById(payload.userId, roomName);
+      const payload = fastify.jwt.verify<{ sub: string }>(token);
+      console.log('payload:', payload);
+      const document = await getDocumentById(roomName, payload.sub);
 
       if (!document) {
         ws.close(4404, 'Forbidden');
@@ -94,7 +97,8 @@ async function main() {
 
       console.log('🔌 Client connected to room', roomName);
       setupWSConnection(ws, req);
-    } catch {
+    } catch (error) {
+      console.log('WS auth error:', error);
       ws.close(4401, 'Unauthorized');
     }
   });
