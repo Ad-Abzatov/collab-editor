@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { getCurrentUser, loginUser, logoutUser, registerUser, type CurrentUser } from "./api/auth";
 import AuthForms from "./components/AuthForms";
 import DocumentList from "./components/DocumentList";
+import { createDocument, deleteDocument, getDocuments, renameDocument } from "./api/documents";
 
 //npm run dev
 
@@ -87,7 +88,7 @@ function App() {
     setCurrentUser(null);
   };
 
-  const createDocument = async () => {
+  const handleCreateDocument = async () => {
     if (isCreating) {
       return;
     }
@@ -95,21 +96,22 @@ function App() {
     setIsCreating(true);
 
     try {
-      const response = await fetch('http://localhost:3001/api/documents', {
-        credentials: 'include',
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          title: title.trim() || 'Без названия',
-        }),
-      });
+      // const response = await fetch('http://localhost:3001/api/documents', {
+      //   credentials: 'include',
+      //   method: 'POST',
+      //   headers: {
+      //     'Content-Type': 'application/json',
+      //   },
+      //   body: JSON.stringify({
+      //     title: title.trim() || 'Без названия',
+      //   }),
+      // });
 
-      const data = await response.json();
+      // const data = await response.json();
+      const document = await createDocument(title.trim() || 'Без названия');
 
       setTitle('');
-      navigate(`/doc/${data.id}`);
+      navigate(`/doc/${document.id}`);
     } catch (error) {
       console.error('Failed to create document:', error);
     } finally {
@@ -117,16 +119,17 @@ function App() {
     }
   };
 
-  const deleteDocument = async (documentId: string) => {
+  const handleDeleteDocument = async (documentId: string) => {
     const confirmed = window.confirm('Удалить этот документ?');
 
     if (!confirmed) return;
 
     try {
-      await fetch(`http://localhost:3001/api/documents/${documentId}`, {
-        credentials: 'include',
-        method: 'DELETE',
-      });
+      // await fetch(`http://localhost:3001/api/documents/${documentId}`, {
+      //   credentials: 'include',
+      //   method: 'DELETE',
+      // });
+      await deleteDocument(documentId)
 
       setDocuments((currentDocuments) => currentDocuments.filter((document) => document.id !== documentId))
     } catch (error) {
@@ -134,27 +137,28 @@ function App() {
     }
   };
 
-  const renameDocument = async (documentId: string) => {
+  const handleRenameDocument = async (documentId: string) => {
     const newTitle = editingTitle.trim();
 
     if (!newTitle) return;
 
     try {
-      const response = await fetch(
-        `http://localhost:3001/api/documents/${documentId}`,
-        {
-          credentials: 'include',
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            title: newTitle,
-          }),
-        }
-      );
+      // const response = await fetch(
+      //   `http://localhost:3001/api/documents/${documentId}`,
+      //   {
+      //     credentials: 'include',
+      //     method: 'PATCH',
+      //     headers: {
+      //       'Content-Type': 'application/json',
+      //     },
+      //     body: JSON.stringify({
+      //       title: newTitle,
+      //     }),
+      //   }
+      // );
 
-      if (!response.ok) throw new Error(`Failed to rename document: ${response.status}`);
+      // if (!response.ok) throw new Error(`Failed to rename document: ${response.status}`);
+      await renameDocument(documentId, newTitle);
 
       setDocuments((currentDocuments) =>
         currentDocuments.map((document) =>
@@ -181,13 +185,16 @@ function App() {
       return;
     }
     const loadDocuments = async () => {
+      // setAuthLoading(true);
       try {
-        const response = await fetch('http://localhost:3001/api/documents', { credentials: 'include' });
-        const data = await response.json();
+        // const response = await fetch('http://localhost:3001/api/documents', { credentials: 'include' });
+        // const data = await response.json();
 
-        console.log('Documents response:', data);
+        // console.log('Documents response:', data);
 
-        setDocuments(data.documents ?? []);
+        // setDocuments(data.documents ?? []);
+        const docs = await getDocuments();
+        setDocuments(docs);
       } catch (error) {
         console.error('Failed to load documents:', error);
       } finally {
@@ -235,7 +242,7 @@ function App() {
             placeholder="Название документа"
           />
 
-          <button onClick={createDocument} disabled={isCreating}>
+          <button onClick={handleCreateDocument} disabled={isCreating}>
             {isCreating ? 'Создание...' : 'Создать документ'}
           </button>
 
@@ -255,11 +262,11 @@ function App() {
               setEditingId(null);
               setEditingTitle('');
             }}
-            onSaveEditing={renameDocument}
-            onDelete={deleteDocument}
+            onSaveEditing={handleRenameDocument}
+            onDelete={handleDeleteDocument}
             onRenameKeyDown={(event, documentId) => {
               if (event.key === 'Enter') {
-                renameDocument(documentId);
+                handleRenameDocument(documentId);
               }
               if (event.key === 'Escape') {
                 setEditingId(null);

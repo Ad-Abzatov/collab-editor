@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { WebsocketProvider } from 'y-websocket';
 import * as Y from 'yjs';
 import { Editor } from '../components/Editor';
+import { WS_URL } from '../api/config';
+import { getDocument } from '../api/documents';
 
 export default function DocumentPage() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -20,30 +22,27 @@ export default function DocumentPage() {
 
     const connect = async () => {
       try {
-        const response = await fetch(`http://localhost:3001/api/documents/${roomId}`,
-          {
-            credentials: 'include',
-          }
-        );
+        // const response = await fetch(`http://localhost:3001/api/documents/${roomId}`,
+        //   {
+        //     credentials: 'include',
+        //   }
+        // );
 
-        if (!response.ok) {
-          if (!cancelled) {
-            setAccessDenied(true);
-            setIsLoading(false);
-          }
-          return;
-        }
+        // if (!response.ok) {
+        //   if (!cancelled) {
+        //     setAccessDenied(true);
+        //     setIsLoading(false);
+        //   }
+        //   return;
+        // }
+        await getDocument(roomId);
 
         if (cancelled) return;
 
         ydoc = new Y.Doc();
         const ytext = ydoc.getText('content');
 
-        provider = new WebsocketProvider(
-          'ws://localhost:3001',
-          roomId,
-          ydoc
-        );
+        provider = new WebsocketProvider(WS_URL, roomId, ydoc);
 
         provider.on('status', (event: { status: string }) => {
           setConnected(event.status === 'connected');
