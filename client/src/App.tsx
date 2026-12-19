@@ -27,6 +27,7 @@ function App() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const loadUser = async () => {
@@ -89,6 +90,7 @@ function App() {
   };
 
   const handleCreateDocument = async () => {
+    setError(null);
     if (isCreating) {
       return;
     }
@@ -114,12 +116,14 @@ function App() {
       navigate(`/doc/${document.id}`);
     } catch (error) {
       console.error('Failed to create document:', error);
+      setError('Не удалось создать документ');
     } finally {
       setIsCreating(false);
     }
   };
 
   const handleDeleteDocument = async (documentId: string) => {
+    setError(null);
     const confirmed = window.confirm('Удалить этот документ?');
 
     if (!confirmed) return;
@@ -134,6 +138,7 @@ function App() {
       setDocuments((currentDocuments) => currentDocuments.filter((document) => document.id !== documentId))
     } catch (error) {
       console.error('Failed to delete document:', error);
+      setError('Не удалось удалить документ');
     }
   };
 
@@ -245,6 +250,15 @@ function App() {
           <button onClick={handleCreateDocument} disabled={isCreating}>
             {isCreating ? 'Создание...' : 'Создать документ'}
           </button>
+
+          {error && (
+            <div role="alert">
+              <span>{error}</span>
+              <button type="button" onClick={() => setError(null)}>
+                Закрыть
+              </button>
+            </div>
+          )}
 
           <DocumentList
             documents={documents}
