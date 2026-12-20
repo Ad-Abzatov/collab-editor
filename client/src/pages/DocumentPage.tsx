@@ -6,9 +6,11 @@ import { Editor } from '../components/Editor';
 import { WS_URL } from '../api/config';
 import { getDocument } from '../api/documents';
 
+type ConnectionStatus = 'connecting' | 'connected' | 'disconnected';
+
 export default function DocumentPage() {
   const { roomId } = useParams<{ roomId: string }>();
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useState<ConnectionStatus>('connecting');
   const [ytext, setYtext] = useState<Y.Text | null>(null);
   const [accessDenied, setAccessDenied] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -45,10 +47,20 @@ export default function DocumentPage() {
         provider = new WebsocketProvider(WS_URL, roomId, ydoc);
 
         provider.on('status', (event: { status: string }) => {
-          setConnected(event.status === 'connected');
+          if (event.status === 'connected') {
+            setConnected('connected')
+          } else if (event.status === 'connecting') {
+            setConnected((prev) => (prev === 'disconnected' ? 'disconnected' : 'connecting'))
+          } else {
+            setConnected('disconnected')
+          }
         });
 
-        setConnected(provider.wsconnected);
+        provider.on('connection-error', () => {
+          setConnected('disconnected')
+        });
+
+        setConnected(provider.wsconnected ? 'connected' : 'connected');
         setYtext(ytext);
         setIsLoading(false);
       } catch {
@@ -85,6 +97,12 @@ export default function DocumentPage() {
 
   if (!ytext) return null;
 
+  const statusText = {
+    connecting: 'Подключение...',
+    connected: 'Подключено',
+    disconnected: 'Нет соединения. Изменения не синхронизируются',
+  } [connected];
+
   return (
     <div>
       <Link
@@ -99,7 +117,7 @@ export default function DocumentPage() {
         Назад
       </Link>
       <div>
-        Status: {connected ? 'Connected' : 'Disconnected'}
+        Status: <p role="status">{statusText}</p>
       </div>
       <Editor ytext={ytext} />
     </div>
