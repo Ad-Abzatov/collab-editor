@@ -1,15 +1,10 @@
 import 'dotenv/config'
-import Fastify from 'fastify'
-import cors from '@fastify/cors'
 import * as Y from 'yjs'
 import { WebSocketServer } from 'ws'
 import * as utils from 'y-websocket/bin/utils'
-import cookie from '@fastify/cookie'
-import jwt from '@fastify/jwt'
-import { authRoutes } from './routes/auth'
-import { documentRoutes } from './routes/documents'
 import { persistence } from './persistence/leveldb'
 import { getDocumentById } from './services/documents'
+import { buildApp } from './app'
 
 //npx tsx src/index.ts
 
@@ -32,23 +27,7 @@ setPersistence({
 });
 
 async function main() {
-  const fastify = Fastify();
-
-  await fastify.register(cors, {
-    origin: 'http://localhost:5173',
-    credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-  });
-  await fastify.register(cookie);
-  await fastify.register(jwt, {
-    secret: process.env.JWT_SECRET ?? 'dev-secret-change-me',
-    cookie: {
-      cookieName: 'token',
-      signed: false,
-    },
-  });
-  await fastify.register(authRoutes);
-  await fastify.register(documentRoutes);
+  const fastify = await buildApp();
 
   fastify.get('/health', async () => ({ status: 'ok' }));
 

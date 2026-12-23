@@ -1,3 +1,4 @@
 import { LeveldbPersistence } from "y-leveldb";
 
-export const persistence = new LeveldbPersistence('./storage');
+const storagePath = process.env.STORAGE_PATH ?? './storage';
+export const persistence = new LeveldbPersistence(storagePath);
