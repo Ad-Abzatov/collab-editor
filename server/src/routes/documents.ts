@@ -104,7 +104,7 @@ export async function documentRoutes(fastify: FastifyInstance) {
       reply.status(401);
 
       return {
-        error: 'Uauthorized',
+        error: 'Unauthorized',
       };
     }
 
